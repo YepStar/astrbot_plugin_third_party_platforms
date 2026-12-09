@@ -36,7 +36,9 @@ class FrameSource:
             cookie.write_text('\n'.join(rows)+'\n');cookie.chmod(0o600)
             proxy=[]
             if self.config.get('PROXY_URL'):proxy=['--proxy',str(self.config['PROXY_URL'])]
-            args=['yt-dlp','--quiet','--no-warnings','--no-progress','--no-playlist','--retries','1','--fragment-retries','1',
+            # Keep media processing independent of host yt-dlp configuration and plugins.
+            args=['yt-dlp','--ignore-config','--no-plugin-dirs',
+                  '--quiet','--no-warnings','--no-progress','--no-playlist','--retries','1','--fragment-retries','1',
                   '--max-filesize',str(maximum),'--socket-timeout','15','--cookies',str(cookie),
                   '--add-header','Referer: https://www.bilibili.com',
                   '--format',('best[height<=360][acodec!=none]/bestvideo[height<=360]+bestaudio/best[height<=360]' if self.settings.get('video_direct_format','none')!='none' else 'bestvideo[height<=360]/bestvideo[width<=360]/best[height<=360]/worst[vcodec!=none]'),

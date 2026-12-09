@@ -29,3 +29,23 @@ async def test_visual_model_cannot_claim_unattached_or_unseen_images(tmp_path):
 async def test_media_subprocess_timeout_reaps_process(tmp_path):
  source=FrameSource(tmp_path/'media',{},{});
  with pytest.raises(TimeoutError):await source._run_process(sys.executable,'-c','import time;time.sleep(20)',timeout=.05)
+
+
+@pytest.mark.asyncio
+async def test_video_download_ignores_host_configuration_and_keeps_plugin_proxy(tmp_path):
+    proxy = 'http://127.0.0.1:8080'
+    source = FrameSource(tmp_path / 'media', {'PROXY_URL': proxy}, {})
+
+    async def run(*args, timeout):
+        assert args[:3] == ('yt-dlp', '--ignore-config', '--no-plugin-dirs')
+        assert args[args.index('--proxy') + 1] == proxy
+        assert args[-1] == 'https://www.bilibili.com/video/BV1az4y1g7o1'
+        output = Path(args[args.index('-o') + 1].replace('%(ext)s', 'mp4'))
+        output.write_bytes(b'fixture video')
+        return 0, '', ''
+
+    source._run_process = run
+    async with source.download('BV1az4y1g7o1') as video:
+        assert video.read_bytes() == b'fixture video'
+        assert not (video.parent / 'cookies.txt').exists()
+    assert not video.exists()
